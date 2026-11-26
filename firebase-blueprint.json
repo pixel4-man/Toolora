@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "User": {
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "plan": { "type": "string" },
+        "favorites": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "createdAt", "plan"]
+    }
+  },
+  "firestore": {
+    "paths": {
+      "users/{uid}": {
+        "entity": "User",
+        "read": "request.auth != null && request.auth.uid == uid",
+        "write": "request.auth != null && request.auth.uid == uid"
+      }
+    }
+  }
+}

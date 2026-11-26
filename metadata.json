@@ -1,0 +1,6 @@
+{
+  "name": "Toolora",
+  "description": "An all-in-one online tools platform for image editing, PDF management, AI utilities, and productivity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

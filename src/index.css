@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --color-cream: #F4EDE4;
+  --color-cream-secondary: #FFF9F1;
+  --color-toolora-orange: #E76F51;
+  --color-toolora-orange-hover: #D95F43;
+  --color-toolora-dark: #171717;
+  --color-toolora-muted: #68615B;
+  --color-toolora-border: #E8DCCF;
+  --color-toolora-teal: #2A9D8F;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F4EDE4;
+  color: #171717;
+  overflow-x: hidden;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
