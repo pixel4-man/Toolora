@@ -1,5 +1,6 @@
 import React from 'react';
 import { Hero } from '../components/Hero';
+import { AdsterraBanner } from '../components/AdsterraBanner';
 import { PopularTools } from '../components/PopularTools';
 import { CategorySection } from '../components/CategorySection';
 import { WhyToolora } from '../components/WhyToolora';
@@ -19,6 +20,8 @@ export const Home: React.FC = () => {
         onExploreAll={() => navigate('/tools')}
         onExploreAi={() => navigate('/tools/ai')}
       />
+
+      <AdsterraBanner />
 
       <PopularTools 
         onSelectTool={(tool: ToolDefinition) => navigate(tool.route)}
