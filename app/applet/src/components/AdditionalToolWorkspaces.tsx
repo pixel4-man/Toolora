@@ -25,7 +25,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
   // Video Downloader states
   const [videoUrl, setVideoUrl] = useState('');
-  const [analyzedVideo, setAnalyzedVideo] = useState<{ title: string; duration: string; format: string } | null>(null);
+  const [analyzedVideo, setAnalyzedVideo] = useState<{ title: string; duration: string; format: string; size: string } | null>(null);
   const [selectedQuality, setSelectedQuality] = useState('1080p');
 
   // Photo Editor states
@@ -49,23 +49,39 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
     }
   };
 
-  const handleAnalyzeVideo = () => {
+  const handleAnalyzeVideo = async () => {
     setErrorMessage(null);
+    setAnalyzedVideo(null);
+
     if (!videoUrl.trim()) {
       setErrorMessage('Please enter a valid video URL.');
       return;
     }
-    const lower = videoUrl.toLowerCase();
-    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
-      setErrorMessage('Please enter a valid URL starting with http:// or https://');
-      return;
-    }
 
-    setAnalyzedVideo({
-      title: 'Toolora Analyzed Video Stream',
-      duration: '02:45 min',
-      format: lower.includes('.webm') ? 'WebM HD' : 'MP4 High Quality'
-    });
+    try {
+      setProcessing(true);
+      const res = await fetch('/api/verify-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: videoUrl.trim() })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to verify video URL.');
+      }
+
+      setAnalyzedVideo({
+        title: data.title || 'Verified Video Stream',
+        duration: 'Direct Stream',
+        format: data.format || 'MP4 Video',
+        size: data.size || 'Unknown size'
+      });
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Video URL verification failed.');
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const handleProcess = async () => {
@@ -116,7 +132,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || 'Failed to generate image via Cloudflare Workers AI.');
+            throw new Error(errData.error || 'Cloudflare FLUX AI generation failed. Please check server environment credentials (CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN).');
           }
 
           const blob = await res.blob();
@@ -132,11 +148,11 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
         setOutputUrl('https://assets.mixkit.co/videos/preview/mixkit-digital-animation-of-screens-and-lights-31932-large.mp4');
         setCompleted(true);
       } else if (toolId === 'video-downloader') {
-        if (!videoUrl.trim()) throw new Error('Please enter a valid video URL.');
-        setDownloadProgress(20);
-        await new Promise(r => setTimeout(r, 800));
-        setDownloadProgress(60);
-        await new Promise(r => setTimeout(r, 800));
+        if (!analyzedVideo || !videoUrl.trim()) throw new Error('Please analyze and verify a valid video URL before downloading.');
+        setDownloadProgress(30);
+        await new Promise(r => setTimeout(r, 600));
+        setDownloadProgress(70);
+        await new Promise(r => setTimeout(r, 600));
         setDownloadProgress(100);
         setOutputUrl(videoUrl);
         setCompleted(true);
@@ -249,34 +265,59 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
       {toolId === 'ai-image-generator' ? (
         <div className="space-y-6">
-          {/* Provider Selector */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#171717]">AI Image Provider</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
+          {/* Required Model Selection Cards ABOVE the Generate Button */}
+          <div className="space-y-3">
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-[#171717]">Choose AI Model</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Card 1: Pollinations AI */}
+              <div
                 onClick={() => setAiProvider('pollinations')}
-                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                   aiProvider === 'pollinations'
-                    ? 'bg-[#E76F51] text-white border-[#E76F51] shadow-md'
-                    : 'bg-[#F4EDE4] text-[#68615B] border-[#E8DCCF] hover:text-[#171717]'
+                    ? 'border-[#E76F51] bg-[#FFF9F1] shadow-md ring-2 ring-[#E76F51]/30'
+                    : 'border-[#E8DCCF] bg-white hover:border-[#68615B]'
                 }`}
               >
-                <div className="text-xs font-extrabold">Pollinations AI</div>
-                <div className={`text-[10px] mt-0.5 ${aiProvider === 'pollinations' ? 'text-white/80' : 'text-[#68615B]'}`}>Fast & free (Public)</div>
-              </button>
-              <button
-                type="button"
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-[#171717]">Pollinations AI</h4>
+                    <p className="text-xs text-[#68615B] mt-1">Generate images using Pollinations.</p>
+                  </div>
+                  {aiProvider === 'pollinations' && (
+                    <div className="w-6 h-6 rounded-full bg-[#E76F51] text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#E76F51]/10 text-[#E76F51] w-max mt-2">
+                  Default • Fast & Free
+                </span>
+              </div>
+
+              {/* Card 2: Cloudflare FLUX AI */}
+              <div
                 onClick={() => setAiProvider('cloudflare')}
-                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                   aiProvider === 'cloudflare'
-                    ? 'bg-[#E76F51] text-white border-[#E76F51] shadow-md'
-                    : 'bg-[#F4EDE4] text-[#68615B] border-[#E8DCCF] hover:text-[#171717]'
+                    ? 'border-[#E76F51] bg-[#FFF9F1] shadow-md ring-2 ring-[#E76F51]/30'
+                    : 'border-[#E8DCCF] bg-white hover:border-[#68615B]'
                 }`}
               >
-                <div className="text-xs font-extrabold">Cloudflare FLUX AI</div>
-                <div className={`text-[10px] mt-0.5 ${aiProvider === 'cloudflare' ? 'text-white/80' : 'text-[#68615B]'}`}>@cf/black-forest-labs/flux-1-schnell</div>
-              </button>
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-[#171717]">Cloudflare FLUX AI</h4>
+                    <p className="text-xs text-[#68615B] mt-1">Generate images using Cloudflare FLUX Schnell.</p>
+                  </div>
+                  {aiProvider === 'cloudflare' && (
+                    <div className="w-6 h-6 rounded-full bg-[#E76F51] text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#2A9D8F]/10 text-[#2A9D8F] w-max mt-2">
+                  @cf/black-forest-labs/flux-1-schnell
+                </span>
+              </div>
             </div>
           </div>
 
@@ -339,19 +380,6 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
             </div>
           </div>
 
-          {/* Model Dropdown Selector */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#171717]">Select AI Model / Provider</label>
-            <select
-              value={aiProvider}
-              onChange={(e) => setAiProvider(e.target.value as 'pollinations' | 'cloudflare')}
-              className="w-full px-4 py-3.5 rounded-xl bg-[#F4EDE4] border border-[#E8DCCF] text-xs font-bold text-[#171717]"
-            >
-              <option value="pollinations">Pollinations AI (Default, Fast & Free)</option>
-              <option value="cloudflare">Cloudflare FLUX AI (@cf/black-forest-labs/flux-1-schnell)</option>
-            </select>
-          </div>
-
           <button
             onClick={handleProcess}
             disabled={processing || !prompt.trim()}
@@ -391,7 +419,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
               {videoUrl && (
                 <button 
                   type="button" 
-                  onClick={() => { setVideoUrl(''); setAnalyzedVideo(null); }} 
+                  onClick={() => { setVideoUrl(''); setAnalyzedVideo(null); setCompleted(false); setOutputUrl(null); }} 
                   className="text-xs font-bold text-[#68615B] hover:text-[#E76F51]"
                 >
                   Clear Link
@@ -430,9 +458,10 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
             <button
               onClick={handleAnalyzeVideo}
               type="button"
-              className="px-6 py-3 text-xs font-bold text-[#171717] bg-white border border-[#E8DCCF] rounded-xl hover:border-[#E76F51] transition-all cursor-pointer shadow-sm"
+              disabled={processing || !videoUrl.trim()}
+              className="px-6 py-3 text-xs font-bold text-[#171717] bg-white border border-[#E8DCCF] rounded-xl hover:border-[#E76F51] transition-all cursor-pointer shadow-sm disabled:opacity-50"
             >
-              Analyze Video
+              {processing ? 'Verifying URL...' : 'Analyze Video'}
             </button>
           </div>
 
@@ -441,31 +470,11 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-sm font-extrabold text-[#171717]">{analyzedVideo.title}</h4>
-                  <p className="text-xs text-[#68615B]">Format: {analyzedVideo.format} • Duration: {analyzedVideo.duration}</p>
+                  <p className="text-xs text-[#68615B]">Format: {analyzedVideo.format} • Size: {analyzedVideo.size}</p>
                 </div>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#2A9D8F]/10 text-[#2A9D8F] border border-[#2A9D8F]/30">
-                  Ready
+                  Verified & Ready
                 </span>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-[#171717]">Select Download Quality</label>
-                <div className="flex gap-2">
-                  {['1080p (HD)', '720p', '480p'].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setSelectedQuality(q)}
-                      className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all ${
-                        selectedQuality === q
-                          ? 'bg-[#2A9D8F] text-white border-[#2A9D8F]'
-                          : 'bg-white text-[#68615B] border-[#E8DCCF]'
-                      }`}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <button
@@ -474,7 +483,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
                 className="w-full py-4 text-sm font-bold text-white bg-[#2A9D8F] hover:bg-[#238276] rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 {processing ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                <span>{processing ? `Downloading (${downloadProgress}%)...` : 'Download Video Now'}</span>
+                <span>{processing ? `Downloading (${downloadProgress}%)...` : 'Download Video File'}</span>
               </button>
             </div>
           )}

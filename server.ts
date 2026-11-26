@@ -135,6 +135,54 @@ async function startServer() {
     }
   });
 
+  // Video URL verification endpoint for Video Downloader
+  app.post('/api/verify-video', async (req, res) => {
+    try {
+      const { url } = req.body;
+      if (!url || typeof url !== 'string') {
+        return res.status(400).json({ error: 'Valid video URL is required.' });
+      }
+
+      const lower = url.toLowerCase();
+      if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+        return res.status(400).json({ error: 'Please enter a valid URL starting with http:// or https://' });
+      }
+
+      if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+        return res.status(400).json({ 
+          error: 'YouTube URLs cannot be downloaded directly due to platform terms of service and DRM restrictions. Please provide a direct public MP4 or WebM video file URL.' 
+        });
+      }
+
+      if (lower.includes('instagram.com')) {
+        return res.status(400).json({ 
+          error: 'Instagram links require user authentication and private API permissions. Please provide a direct public MP4 or WebM video file URL.' 
+        });
+      }
+
+      // Verify direct video accessibility via HEAD/GET
+      const response = await fetch(url, { method: 'GET', headers: { 'Range': 'bytes=0-1024' } });
+      if (!response.ok) {
+        return res.status(400).json({ error: `Unable to access video URL (HTTP status: ${response.status}). Ensure the link is direct and publicly accessible.` });
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('video/') && !lower.endsWith('.mp4') && !lower.endsWith('.webm') && !lower.includes('commondatastorage')) {
+        return res.status(400).json({ error: 'The URL did not return a valid video stream or file (mp4/webm). Please provide a direct video file link.' });
+      }
+
+      res.json({ 
+        success: true, 
+        title: 'Verified Direct Video Stream', 
+        format: lower.includes('.webm') ? 'WebM Video' : 'MP4 Video',
+        size: response.headers.get('content-length') ? `${Math.round(Number(response.headers.get('content-length')) / (1024 * 1024))} MB` : 'Stream'
+      });
+    } catch (err: any) {
+      console.error('Video verification error:', err);
+      res.status(500).json({ error: err.message || 'Failed to verify video URL. Check network connection or CORS restrictions.' });
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
