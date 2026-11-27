@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { PdfMakerWorkspace } from '../components/PdfMakerWorkspace';
 import { AdditionalToolWorkspaces } from '../components/AdditionalToolWorkspaces';
 import { WatermarkRemoverWorkspace } from '../components/WatermarkRemoverWorkspace';
+import { AdsterraBanner } from '../components/AdsterraBanner';
 import { 
   ArrowLeft, Upload, Check, Download, RefreshCw, 
   Sliders, Heart, Clock, AlertCircle, Scissors 
@@ -445,7 +446,7 @@ export const ToolDetail: React.FC = () => {
 
   return (
     <div className="py-12 bg-[#F4EDE4] min-h-screen">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumb & Favorite */}
         <div className="flex items-center justify-between mb-8">
@@ -466,6 +467,14 @@ export const ToolDetail: React.FC = () => {
             <span>{favorite ? 'Saved to Favorites' : 'Add to Favorites'}</span>
           </button>
         </div>
+
+        {/* Mobile 320x50 Banner */}
+        <div className="block sm:hidden mb-6">
+          <AdsterraBanner unit="320x50" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-9 space-y-8">
 
         {/* Tool Header Card */}
         <div className="bg-[#FFF9F1] border border-[#E8DCCF] rounded-3xl p-8 sm:p-10 mb-8 shadow-sm">
@@ -819,6 +828,11 @@ export const ToolDetail: React.FC = () => {
         </div>
         )}
 
+        {/* 300x250 Content Ad Unit */}
+        <div className="flex justify-center my-8">
+          <AdsterraBanner unit="300x250" />
+        </div>
+
         {/* Related Tools */}
         {relatedTools.length > 0 && (
           <div>
@@ -838,6 +852,17 @@ export const ToolDetail: React.FC = () => {
             </div>
           </div>
         )}
+
+          </div>
+
+          {/* Desktop Sidebar with 160x600 Ad */}
+          <div className="hidden lg:block lg:col-span-3 space-y-6 sticky top-28">
+            <div className="bg-[#FFF9F1] border border-[#E8DCCF] rounded-3xl p-6 shadow-sm text-center">
+              <h4 className="text-xs font-extrabold text-[#68615B] uppercase tracking-wider mb-4">Sponsored Ad</h4>
+              <AdsterraBanner unit="160x600" />
+            </div>
+          </div>
+        </div>
 
       </div>
     </div>
