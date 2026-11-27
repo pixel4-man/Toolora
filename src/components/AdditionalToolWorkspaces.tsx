@@ -16,6 +16,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
   const [downloadProgress, setDownloadProgress] = useState(0);
 
   // AI Image Generator states
+  const [aiProvider, setAiProvider] = useState<'pollinations' | 'cloudflare'>('pollinations');
   const [prompt, setPrompt] = useState('');
   const [styleOption, setStyleOption] = useState('Cinematic');
   const [aspectRatio, setAspectRatio] = useState<'1:1' | '16:9' | '9:16' | '4:3' | '3:4'>('1:1');
@@ -62,9 +63,13 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
       setErrorMessage('Please enter a valid URL starting with http:// or https://');
       return;
     }
-    if (!lower.includes('.mp4') && !lower.includes('.webm') && !lower.includes('youtube') && !lower.includes('vimeo') && !lower.includes('commondatastorage')) {
-      // Allow general public video links
-      setErrorMessage('Note: Only direct public video URLs (.mp4, .webm) or supported streams are guaranteed to download.');
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+      setErrorMessage('YouTube video downloading requires official YouTube API and API compliance. Please provide a direct public MP4 or WebM video file link.');
+      return;
+    }
+    if (lower.includes('instagram.com')) {
+      setErrorMessage('Instagram links require user authentication and private API permissions. Please provide a direct public MP4 or WebM video file link.');
+      return;
     }
 
     setAnalyzedVideo({
@@ -88,28 +93,49 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
     try {
       if (toolId === 'ai-image-generator') {
-        let w = 1024;
-        let h = 1024;
-        if (aspectRatio === '16:9') { w = 1280; h = 720; }
-        else if (aspectRatio === '9:16') { w = 720; h = 1280; }
-        else if (aspectRatio === '4:3') { w = 1024; h = 768; }
-        else if (aspectRatio === '3:4') { w = 768; h = 1024; }
+        if (aiProvider === 'pollinations') {
+          let w = 1024;
+          let h = 1024;
+          if (aspectRatio === '16:9') { w = 1280; h = 720; }
+          else if (aspectRatio === '9:16') { w = 720; h = 1280; }
+          else if (aspectRatio === '4:3') { w = 1024; h = 768; }
+          else if (aspectRatio === '3:4') { w = 768; h = 1024; }
 
-        const seed = Math.floor(Math.random() * 10000000);
-        const encodedPrompt = encodeURIComponent(`${prompt}, ${styleOption} style, high quality, highly detailed, masterpiece`);
-        const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+          const seed = Math.floor(Math.random() * 10000000);
+          const encodedPrompt = encodeURIComponent(`${prompt}, ${styleOption} style, high quality, highly detailed, masterpiece`);
+          const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
 
-        await new Promise((resolve, reject) => {
-          const testImg = new Image();
-          testImg.crossOrigin = 'anonymous';
-          testImg.onload = () => resolve(true);
-          testImg.onerror = () => reject(new Error('Failed to generate image from Pollinations AI. Please try a different prompt.'));
-          testImg.src = imageUrl;
-        });
+          await new Promise((resolve, reject) => {
+            const testImg = new Image();
+            testImg.crossOrigin = 'anonymous';
+            testImg.onload = () => resolve(true);
+            testImg.onerror = () => reject(new Error('Failed to generate image from Pollinations AI. Please try a different prompt.'));
+            testImg.src = imageUrl;
+          });
 
-        setUsedPrompt(prompt);
-        setOutputUrl(imageUrl);
-        setCompleted(true);
+          setUsedPrompt(prompt);
+          setOutputUrl(imageUrl);
+          setCompleted(true);
+        } else {
+          // Cloudflare Workers AI FLUX model via backend endpoint
+          const res = await fetch('/api/generate-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, aspectRatio, styleOption })
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || 'Cloudflare FLUX AI credentials (CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN) are not configured on the backend server.');
+          }
+
+          const blob = await res.blob();
+          const imageUrl = URL.createObjectURL(blob);
+
+          setUsedPrompt(prompt);
+          setOutputUrl(imageUrl);
+          setCompleted(true);
+        }
       } else if (toolId === 'ai-video-generator') {
         if (!prompt.trim()) throw new Error('Please enter a prompt to generate a video clip.');
         await new Promise(r => setTimeout(r, 2500));
@@ -147,7 +173,27 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
         };
         img.src = previewUrl;
         return;
-
+      } else if (toolId === 'watermark-tool') {
+        if (!previewUrl) throw new Error('Please upload an image to watermark.');
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0);
+            ctx.font = 'bold 32px sans-serif';
+            ctx.fillStyle = `rgba(255, 255, 255, ${watermarkOpacity / 100})`;
+            ctx.textAlign = 'right';
+            ctx.fillText(watermarkText, canvas.width - 40, canvas.height - 40);
+            setOutputUrl(canvas.toDataURL('image/jpeg', 0.95));
+            setCompleted(true);
+          }
+          setProcessing(false);
+        };
+        img.src = previewUrl;
+        return;
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'Processing failed.');
@@ -164,7 +210,6 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
       setProcessing(true);
       setErrorMessage(null);
 
-      // Fetch as blob to ensure robust cross-origin download
       const response = await fetch(outputUrl, { mode: 'cors' });
       if (!response.ok) throw new Error('Failed to fetch file for download');
       const blob = await response.blob();
@@ -180,7 +225,6 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
       setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     } catch (err) {
-      // Fallback to direct navigation or new tab if CORS prevents fetch
       window.open(outputUrl, '_blank');
     } finally {
       setProcessing(false);
@@ -224,6 +268,62 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
 
       {toolId === 'ai-image-generator' ? (
         <div className="space-y-6">
+          {/* Required Model Selection Cards ABOVE the Generate Image button */}
+          <div className="space-y-3">
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-[#171717]">Choose AI Model</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Card 1: Pollinations AI */}
+              <div
+                onClick={() => setAiProvider('pollinations')}
+                className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                  aiProvider === 'pollinations'
+                    ? 'border-[#E76F51] bg-[#FFF9F1] shadow-md ring-2 ring-[#E76F51]/30'
+                    : 'border-[#E8DCCF] bg-white hover:border-[#68615B]'
+                }`}
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-[#171717]">Pollinations AI</h4>
+                    <p className="text-xs text-[#68615B] mt-1">Generate images using Pollinations.</p>
+                  </div>
+                  {aiProvider === 'pollinations' && (
+                    <div className="w-6 h-6 rounded-full bg-[#E76F51] text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#E76F51]/10 text-[#E76F51] w-max mt-2">
+                  Default • Fast & Free
+                </span>
+              </div>
+
+              {/* Card 2: Cloudflare FLUX AI */}
+              <div
+                onClick={() => setAiProvider('cloudflare')}
+                className={`relative p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                  aiProvider === 'cloudflare'
+                    ? 'border-[#E76F51] bg-[#FFF9F1] shadow-md ring-2 ring-[#E76F51]/30'
+                    : 'border-[#E8DCCF] bg-white hover:border-[#68615B]'
+                }`}
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <h4 className="text-sm font-extrabold text-[#171717]">Cloudflare FLUX AI</h4>
+                    <p className="text-xs text-[#68615B] mt-1">Generate images using Cloudflare FLUX Schnell.</p>
+                  </div>
+                  {aiProvider === 'cloudflare' && (
+                    <div className="w-6 h-6 rounded-full bg-[#E76F51] text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#2A9D8F]/10 text-[#2A9D8F] w-max mt-2">
+                  @cf/black-forest-labs/flux-1-schnell
+                </span>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-[#171717]">Describe what you want to create</label>
@@ -289,8 +389,9 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
             className="w-full py-4 text-sm font-bold text-white bg-[#E76F51] hover:bg-[#D95F43] rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {processing ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Wand2 className="w-4 h-4" />}
-            <span>{processing ? 'Generating AI Image via Pollinations...' : 'Generate Image'}</span>
+            <span>{processing ? `Generating AI Image via ${aiProvider === 'pollinations' ? 'Pollinations AI' : 'Cloudflare FLUX AI'}...` : 'Generate Image'}</span>
           </button>
+
         </div>
       ) : toolId === 'ai-video-generator' ? (
         <div className="space-y-6">
@@ -409,6 +510,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
               </button>
             </div>
           )}
+
         </div>
       ) : (
         <div className="space-y-6">
@@ -453,7 +555,18 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
                 </div>
               )}
 
-
+              {toolId === 'watermark-tool' && (
+                <div className="space-y-4 bg-[#F4EDE4] p-4 rounded-2xl border border-[#E8DCCF]">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#171717]">Watermark Text</label>
+                    <input type="text" value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DCCF] text-xs font-bold text-[#171717]" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#171717]">Opacity: {watermarkOpacity}%</label>
+                    <input type="range" min="20" max="100" value={watermarkOpacity} onChange={(e) => setWatermarkOpacity(Number(e.target.value))} className="w-full accent-[#E76F51]" />
+                  </div>
+                </div>
+              )}
 
               <button
                 onClick={handleProcess}
