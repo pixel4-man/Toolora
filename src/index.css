@@ -6,7 +6,7 @@
   --color-cream-secondary: #FFF9F1;
   --color-toolora-orange: #E76F51;
   --color-toolora-orange-hover: #D95F43;
-  --color-toolora-dark: #171717;
+  --color-toolora-dark: #264653;
   --color-toolora-muted: #68615B;
   --color-toolora-border: #E8DCCF;
   --color-toolora-teal: #2A9D8F;
@@ -15,7 +15,7 @@
 body {
   font-family: var(--font-sans);
   background-color: #F4EDE4;
-  color: #171717;
+  color: #264653;
   overflow-x: hidden;
 }
 
@@ -23,4 +23,3 @@ body {
 html {
   scroll-behavior: smooth;
 }
-

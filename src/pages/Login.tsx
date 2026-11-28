@@ -23,22 +23,22 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen py-20 bg-[#F4EDE4] flex items-center justify-center px-4">
-      <div className="bg-[#FFF9F1] border border-[#E8DCCF] rounded-3xl max-w-md w-full p-8 sm:p-10 shadow-2xl relative">
+    <div className="min-h-screen py-20 bg-[#F7DCE7]/40 flex items-center justify-center px-4">
+      <div className="bg-[#FFF9F5] border border-[#E8EEF5] rounded-3xl max-w-md w-full p-8 sm:p-10 shadow-2xl relative">
         
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-4 group">
-            <div className="w-10 h-10 rounded-xl bg-[#E76F51] flex items-center justify-center text-white shadow-md">
+            <div className="w-10 h-10 rounded-xl bg-[#EFA8C1] flex items-center justify-center text-white shadow-md">
               <Wand2 className="w-5 h-5" />
             </div>
-            <span className="text-xl font-extrabold tracking-tight text-[#171717]">
-              Toolora<span className="text-[#E76F51]">.</span>
+            <span className="text-xl font-extrabold tracking-tight text-[#26364B]">
+              Toolora<span className="text-[#EFA8C1]">.</span>
             </span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] tracking-tight mb-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#26364B] tracking-tight mb-2">
             Welcome Back!
           </h1>
-          <p className="text-sm text-[#68615B] font-medium">
+          <p className="text-sm text-[#62728A] font-medium">
             Sign in to continue using Toolora's professional tool suite.
           </p>
         </div>
@@ -54,7 +54,7 @@ export const Login: React.FC = () => {
           <button 
             onClick={handleGoogleSignIn}
             disabled={loading}
-            className="w-full py-4 px-6 text-sm font-bold text-[#171717] bg-white hover:bg-[#F4EDE4] border border-[#E8DCCF] rounded-2xl shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+            className="w-full py-4 px-6 text-sm font-bold text-[#26364B] bg-white hover:bg-[#FFF9F1] border border-[#E8EEF5] rounded-2xl shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -66,11 +66,11 @@ export const Login: React.FC = () => {
           </button>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-[#E8DCCF] text-center text-xs text-[#68615B]">
-          Don't have an account? <Link to="/signup" className="text-[#E76F51] font-bold hover:underline">Sign Up</Link>
+        <div className="mt-8 pt-6 border-t border-[#E8EEF5] text-center text-xs text-[#62728A]">
+          Don't have an account? <Link to="/signup" className="text-[#EFA8C1] font-bold hover:underline">Sign Up</Link>
         </div>
 
-        <div className="mt-6 text-center text-[10px] text-[#68615B]">
+        <div className="mt-6 text-center text-[10px] text-[#62728A]">
           By continuing, you agree to Toolora's <a href="#" className="underline">Terms of Service</a> and <a href="#" className="underline">Privacy Policy</a>.
         </div>
 

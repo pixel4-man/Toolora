@@ -16,10 +16,7 @@ export const Home: React.FC = () => {
 
   return (
     <div>
-      <Hero 
-        onExploreAll={() => navigate('/tools')}
-        onExploreAi={() => navigate('/tools/ai')}
-      />
+      <Hero />
 
       {/* Mobile 320x50 Banner */}
       <div className="block sm:hidden my-2">
