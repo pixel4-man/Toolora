@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /signup
+Disallow: /favorites
+Disallow: /history
+Disallow: /api/
+
+Sitemap: https://toolora.codemart.workers.dev/sitemap.xml

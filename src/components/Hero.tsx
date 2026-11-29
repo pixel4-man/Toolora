@@ -34,31 +34,31 @@ export const Hero: React.FC = () => {
   const videoUrl = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261107_145142_a39216fc-13cf-4ce3-baf8-d9bdbfd5f955.mp4";
 
   return (
-    <div ref={containerRef} className="relative h-[180vh] bg-[#F4EDE4]">
+    <div ref={containerRef} className="relative h-[160vh] sm:h-[180vh] bg-[#F4EDE4]">
       <section className="sticky top-0 h-screen w-full flex items-center justify-center overflow-hidden bg-[#F4EDE4] px-4 sm:px-6 lg:px-8">
         {/* Subtle Studio Floor Shadow / Lighting Vignette */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/60 via-[#F4EDE4]/90 to-[#E8DCCF]/60 pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+        <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center relative z-10">
           
           {/* Left Column: Exact Headline "Create Something Beautiful" */}
           <div className="lg:col-span-6 text-center lg:text-left flex flex-col justify-center">
             <h1 
-              className={`text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#E76F51] leading-[1.08] transition-all duration-1000 transform ${
+              className={`text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight text-[#E76F51] leading-[1.1] transition-all duration-1000 transform ${
                 mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
               }`}
               style={{
                 fontFamily: 'var(--font-sans)',
               }}
             >
-              Create Something <br />
+              Create Something <br className="hidden sm:inline" />
               <span className="text-[#264653]">Beautiful</span>
             </h1>
           </div>
 
           {/* Right Column: 3D Fennec Fox Cinematic Video / Image */}
           <div className="lg:col-span-6 relative flex items-center justify-center">
-            <div className="relative w-full max-w-lg aspect-square flex items-center justify-center">
+            <div className="relative w-full max-w-sm sm:max-w-md lg:max-w-lg aspect-square flex items-center justify-center">
               
               {/* Natural Floor Shadow */}
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-3/4 h-8 bg-[#264653]/15 rounded-full blur-xl pointer-events-none" />

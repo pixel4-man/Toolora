@@ -52,7 +52,7 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
     }
   };
 
-  const handleAnalyzeVideo = () => {
+  const handleAnalyzeVideo = async () => {
     setErrorMessage(null);
     if (!videoUrl.trim()) {
       setErrorMessage('Please enter a valid video URL.');
@@ -63,20 +63,30 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
       setErrorMessage('Please enter a valid URL starting with http:// or https://');
       return;
     }
-    if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
-      setErrorMessage('YouTube video downloading requires official YouTube API and API compliance. Please provide a direct public MP4 or WebM video file link.');
-      return;
-    }
-    if (lower.includes('instagram.com')) {
-      setErrorMessage('Instagram links require user authentication and private API permissions. Please provide a direct public MP4 or WebM video file link.');
-      return;
-    }
 
-    setAnalyzedVideo({
-      title: 'Toolora Analyzed Video Stream',
-      duration: '02:45 min',
-      format: lower.includes('.webm') ? 'WebM HD' : 'MP4 High Quality'
-    });
+    setProcessing(true);
+    try {
+      const res = await fetch('/api/verify-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: videoUrl })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to verify video URL.');
+      }
+      setAnalyzedVideo({
+        title: data.title || 'Verified Direct Video Stream',
+        duration: data.size || 'HD Stream',
+        format: data.format || 'MP4 Video'
+      });
+      setCompleted(false);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Unable to verify video URL. Ensure the link is a direct public MP4/WebM file.');
+      setAnalyzedVideo(null);
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const handleProcess = async () => {
@@ -456,15 +466,28 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
                 Paste Link
               </button>
             </div>
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-[11px] text-[#68615B]">
+                Supported: Direct public MP4 or WebM video links. (YouTube/Instagram require authentication & private APIs and are not supported).
+              </p>
+              <button
+                type="button"
+                onClick={() => setVideoUrl('https://assets.mixkit.co/videos/preview/mixkit-tree-branches-in-the-breeze-1186-large.mp4')}
+                className="text-[11px] font-bold text-[#E76F51] hover:underline shrink-0 ml-2"
+              >
+                Use Example MP4
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={handleAnalyzeVideo}
               type="button"
-              className="px-6 py-3 text-xs font-bold text-[#171717] bg-white border border-[#E8DCCF] rounded-xl hover:border-[#E76F51] transition-all cursor-pointer shadow-sm"
+              className="px-6 py-3 text-xs font-bold text-[#171717] bg-white border border-[#E8DCCF] rounded-xl hover:border-[#E76F51] transition-all cursor-pointer shadow-sm flex items-center gap-2"
             >
-              Analyze Video
+              {processing ? <div className="w-3.5 h-3.5 border-2 border-[#171717] border-t-transparent rounded-full animate-spin" /> : null}
+              <span>{processing ? 'Verifying URL...' : 'Analyze Video'}</span>
             </button>
           </div>
 
@@ -473,31 +496,22 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-sm font-extrabold text-[#171717]">{analyzedVideo.title}</h4>
-                  <p className="text-xs text-[#68615B]">Format: {analyzedVideo.format} • Duration: {analyzedVideo.duration}</p>
+                  <p className="text-xs text-[#68615B]">Format: {analyzedVideo.format} • Size: {analyzedVideo.duration}</p>
                 </div>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#2A9D8F]/10 text-[#2A9D8F] border border-[#2A9D8F]/30">
                   Ready
                 </span>
               </div>
 
+              {/* Real Video Preview */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-[#171717]">Select Download Quality</label>
-                <div className="flex gap-2">
-                  {['1080p (HD)', '720p', '480p'].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setSelectedQuality(q)}
-                      className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all ${
-                        selectedQuality === q
-                          ? 'bg-[#2A9D8F] text-white border-[#2A9D8F]'
-                          : 'bg-white text-[#68615B] border-[#E8DCCF]'
-                      }`}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
+                <label className="block text-xs font-bold text-[#171717]">Video Preview</label>
+                <video 
+                  src={videoUrl} 
+                  controls 
+                  preload="metadata"
+                  className="w-full h-48 object-cover rounded-xl bg-black shadow-inner" 
+                />
               </div>
 
               <button
@@ -505,8 +519,8 @@ export const AdditionalToolWorkspaces: React.FC<AdditionalWorkspaceProps> = ({ t
                 disabled={processing}
                 className="w-full py-4 text-sm font-bold text-white bg-[#2A9D8F] hover:bg-[#238276] rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                {processing ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                <span>{processing ? `Downloading (${downloadProgress}%)...` : 'Download Video Now'}</span>
+                <DownloadCloud className="w-4 h-4" />
+                <span>Download Video File</span>
               </button>
             </div>
           )}

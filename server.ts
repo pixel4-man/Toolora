@@ -161,7 +161,13 @@ async function startServer() {
       }
 
       // Verify direct video accessibility via HEAD/GET
-      const response = await fetch(url, { method: 'GET', headers: { 'Range': 'bytes=0-1024' } });
+      const response = await fetch(url, { 
+        method: 'GET', 
+        headers: { 
+          'Range': 'bytes=0-1024',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TooloraVideoDownloader/1.0'
+        } 
+      });
       if (!response.ok) {
         return res.status(400).json({ error: `Unable to access video URL (HTTP status: ${response.status}). Ensure the link is direct and publicly accessible.` });
       }
@@ -181,6 +187,65 @@ async function startServer() {
       console.error('Video verification error:', err);
       res.status(500).json({ error: err.message || 'Failed to verify video URL. Check network connection or CORS restrictions.' });
     }
+  });
+
+  // Sitemap.xml endpoint
+  app.get('/sitemap.xml', (_req, res) => {
+    const domain = 'https://toolora.codemart.workers.dev';
+    const staticRoutes = [
+      '',
+      '/tools',
+      '/tools/ai',
+      '/tools/video',
+      '/tools/image',
+      '/tools/pdf',
+      '/pricing'
+    ];
+    const toolRoutes = [
+      '/tools/ai/ai-image-generator',
+      '/tools/video/ai-video-generator',
+      '/tools/video/video-editor',
+      '/tools/video/video-downloader',
+      '/tools/image/photo-editor',
+      '/tools/image/background-remover',
+      '/tools/image/watermark-tool',
+      '/tools/image/photo-enhancer',
+      '/tools/pdf/image-to-pdf'
+    ];
+
+    const allRoutes = [...new Set([...staticRoutes, ...toolRoutes])];
+    const currentDate = new Date().toISOString().split('T')[0];
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${allRoutes.map(route => `  <url>
+    <loc>${domain}${route}</loc>
+    <lastmod>${currentDate}</lastmod>
+    <changefreq>${route === '' ? 'daily' : 'weekly'}</changefreq>
+    <priority>${route === '' ? '1.0' : route.includes('/tools/') ? '0.8' : '0.6'}</priority>
+  </url>`).join('\n')}
+</urlset>`;
+
+    res.header('Content-Type', 'application/xml');
+    res.status(200).send(xml);
+  });
+
+  // Robots.txt endpoint
+  app.get('/robots.txt', (_req, res) => {
+    const domain = 'https://toolora.codemart.workers.dev';
+    const robots = `User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /signup
+Disallow: /favorites
+Disallow: /history
+Disallow: /api/
+
+Sitemap: ${domain}/sitemap.xml
+`;
+    res.header('Content-Type', 'text/plain');
+    res.status(200).send(robots);
   });
 
   if (process.env.NODE_ENV !== 'production') {
