@@ -27,13 +27,12 @@ export const Signup: React.FC = () => {
       <div className="bg-[#FFF9F1] border border-[#E8DCCF] rounded-3xl max-w-md w-full p-8 sm:p-10 shadow-2xl relative">
         
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2.5 mb-4 group">
-            <div className="w-10 h-10 rounded-xl bg-[#E76F51] flex items-center justify-center text-white shadow-md">
-              <Wand2 className="w-5 h-5" />
-            </div>
-            <span className="text-xl font-extrabold tracking-tight text-[#171717]">
-              Toolora<span className="text-[#E76F51]">.</span>
-            </span>
+          <Link to="/" className="inline-block mb-4 group">
+            <img 
+              src="/toolora-logo.png" 
+              alt="Toolora" 
+              className="h-10 sm:h-12 w-auto object-contain mx-auto" 
+            />
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] tracking-tight mb-2">
             Create Your Account

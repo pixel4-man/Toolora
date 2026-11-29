@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wand2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export const Footer: React.FC = () => {
   return (
@@ -10,14 +10,13 @@ export const Footer: React.FC = () => {
           
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#E76F51] flex items-center justify-center text-white">
-                <Wand2 className="w-5 h-5" />
-              </div>
-              <span className="text-xl font-extrabold tracking-tight text-white">
-                Toolora<span className="text-[#E76F51]">.</span>
-              </span>
-            </div>
+            <Link to="/" className="inline-block">
+              <img 
+                src="/toolora-logo.png" 
+                alt="Toolora" 
+                className="h-8 sm:h-9 w-auto object-contain" 
+              />
+            </Link>
             <p className="text-[#A39E98] text-sm font-medium leading-relaxed max-w-sm">
               The ultimate all-in-one online productivity platform for image editing, PDF document management, and AI creation.
             </p>
